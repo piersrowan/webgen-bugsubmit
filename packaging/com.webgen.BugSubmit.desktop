@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=WebGen Bug Submit
+Name=Bug Submit
 Comment=Send feedback and a diagnostic report to WebGen
 Exec=webgen-bugsubmit
 Icon=com.webgen.BugSubmit

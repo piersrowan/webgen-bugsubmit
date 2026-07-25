@@ -200,6 +200,23 @@ fn build_ui(app: &adw::Application) {
     expander.set_margin_top(4);
     content.append(&expander);
 
+    // Diagnostics opt-out. Attached BY DEFAULT (a typical report then carries what we need to fix
+    // it), but stated plainly, in bold and red, so sending hardware/process data is clearly the
+    // user's choice -- unticking sends the message only.
+    let diag_check = gtk::CheckButton::new();
+    diag_check.set_active(true);
+    let diag_label = gtk::Label::new(None);
+    diag_label.set_markup(
+        "<b>Send a diagnostic snapshot</b> (hardware report + running processes). \
+         <span foreground=\"#c01c28\"><b>Attached by default</b> — untick to send your message only. \
+         It's your choice.</span>",
+    );
+    diag_label.set_wrap(true);
+    diag_label.set_xalign(0.0);
+    diag_check.set_child(Some(&diag_label));
+    diag_check.set_margin_top(4);
+    content.append(&diag_check);
+
     let layout = adw::ToolbarView::new();
     layout.add_top_bar(&header);
     layout.set_content(Some(&content));
@@ -216,6 +233,7 @@ fn build_ui(app: &adw::Application) {
         #[weak] email_row,
         #[weak] send,
         #[weak] toasts,
+        #[weak] diag_check,
         move |_| {
             let message = buffer
                 .text(&buffer.start_iter(), &buffer.end_iter(), false)
@@ -227,12 +245,14 @@ fn build_ui(app: &adw::Application) {
             let email = email_row.text().to_string();
             save_profile_email(&email);
             send.set_sensitive(false);
+            // Honour the diagnostics choice: attach hw + ps only if the (default-on) box is ticked.
+            let include_diag = diag_check.is_active();
             let payload = Payload {
                 message,
                 email,
                 version: version.clone(),
-                hw: hw.clone(),
-                ps: ps.clone(),
+                hw: if include_diag { hw.clone() } else { String::new() },
+                ps: if include_diag { ps.clone() } else { String::new() },
             };
             glib::spawn_future_local(clone!(
                 #[weak] window,
